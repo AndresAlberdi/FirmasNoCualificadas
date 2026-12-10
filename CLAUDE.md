@@ -443,7 +443,7 @@ flujo git, modos y aprobaciones), `01-seguridad/` (secretos, OIDC, hardening, ch
 pase a producción, rollback) y `02-pipelines/` (workflows y configuración de escáneres).
 
 Subagentes en `.claude/agents/`: `devsecops`, `seguridad` (solo lectura), `deploy` (no puede
-desplegar a producción) y `proyectos` (solo lectura). Skills: `/aplicar-estandar-devsecops` y
+desplegar a producción), `proyectos` (solo lectura), `planificador` y `revisor-codigo` (solo lectura) e `implementador`. Skills: `/aplicar-estandar-devsecops` y
 `/pase-a-produccion`.
 
 ---
@@ -487,3 +487,13 @@ Además de `make test` en verde:
   `compliance/`.
 - **No hacer commits que dejen la batería en rojo.**
 - **No ejecutar `terraform apply` contra una cuenta real** sin autorización explícita.
+
+## Delegación entre agentes y costo
+
+La sesión principal orquesta y no codifica tareas extensas por sí misma. El modelo de cada agente está fijado en el campo `model` de su archivo en `.claude/agents/` (esa es la fuente de verdad): **Opus** para planificar y revisar, donde el razonamiento decide el resultado; **Sonnet** para ejecutar lo ya planificado.
+
+1. Cambio que toca más de un archivo, una regla de negocio, datos persistidos o una integración: `planificador` → `implementador` → `revisor-codigo` (y `seguridad` si toca custodia de claves, aislamiento multi-tenant, el acta sellada, dependencias o infraestructura).
+2. Búsquedas amplias en el código: delegar en el agente integrado `Explore` (modelo económico) en vez de leer muchos archivos en la sesión principal.
+3. Al delegar, pasar rutas, el plan y el criterio de terminado; no pegar contenido extenso. Cada subagente vuelve a cargar este archivo y lee lo demás por ruta.
+4. No usar el modo rápido (*fast mode*) salvo pedido explícito: cuesta el doble por token.
+5. **Este archivo es estable.** No registrar aquí avances, estado, fechas de sesión ni pendientes (van en el historial de git y en los PR). Un `CLAUDE.md` que no cambia entre sesiones permite reutilizar la caché de contexto en la sesión principal y en cada subagente; cada edición la invalida.
