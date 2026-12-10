@@ -1,0 +1,5 @@
+# Edad mínima de una versión antes de que pnpm la resuelva, en minutos (7 días).
+# Una versión comprometida suele retirarse en horas o días: esperar la deja fuera.
+# Para un parche de seguridad más reciente, se exceptúa esa versión exacta en
+# `minimumReleaseAgeExclude`, en el mismo PR que la sube, y se retira después.
+minimumReleaseAge: 10080

@@ -2,7 +2,7 @@
   "name": "@fnc/sdk",
   "version": "0.1.0",
   "private": true,
-  "packageManager": "pnpm@9.15.9",
+  "packageManager": "pnpm@10.34.9",
   "type": "module",
   "description": "SDK de referencia del contrato público de FirmasNoCualificadas",
   "main": "./src/index.ts",
