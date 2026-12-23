@@ -1,6 +1,9 @@
 # =============================================================================
 # ci-multicloud.yml — Pipeline dirigido por el manifiesto .devsecops.yml
 # Versión: 2.6 | Fecha: 2026-10-01
+# Cambios propios de FirmasNoCualificadas sobre la 2.6 (conservar al actualizar):
+#   - El paso de calidad (python) aplica las excepciones de pip-audit del manifiesto
+#     (el estándar solo las aplica en el job de SCA).
 # -----------------------------------------------------------------------------
 # Para monorepos o proyectos con varios componentes en distintas nubes
 # (p. ej. web en Firebase + api en Cloud Run + infra en OCI). Lee el manifiesto
@@ -258,6 +261,8 @@ jobs:
           cache-dependency-glob: ${{ matrix.componente.ruta }}/uv.lock
       - name: Ruff + mypy + pytest + pip-audit (python)
         if: matrix.componente.stack == 'python'
+        env:
+          NOMBRE_COMPONENTE: ${{ matrix.componente.nombre }}
         run: |
           set -euo pipefail
           # `--frozen` instala exactamente lo que fija uv.lock: si el lockfile no
@@ -275,7 +280,37 @@ jobs:
           # falla siempre; y lo que interesa comprobar es exactamente lo que el
           # lock fija, que es lo que se despliega.
           uv export --no-emit-project --format requirements-txt > /tmp/deps.txt
-          uv run --with pip-audit pip-audit --strict -r /tmp/deps.txt
+          # Cambio propio de FNC sobre la plantilla 2.6: este paso corría pip-audit
+          # sin las excepciones del manifiesto (solo las aplica el job de SCA), así
+          # que un aviso sin versión corregida, con excepción fechada y aprobada,
+          # lo bloqueaba igual. Se aplican las mismas que en el reusable: vigentes
+          # (vence >= hoy) y del componente, herramienta pip-audit. Las vencidas se
+          # descartan con aviso y el hallazgo vuelve a bloquear.
+          IGNORAR=$(python3 - <<'PY'
+          import datetime as dt, os, sys, yaml
+          hoy = dt.date.today()
+          # El job corre dentro de la carpeta del componente: el manifiesto está en la raíz.
+          with open(os.path.join(os.environ["GITHUB_WORKSPACE"], ".devsecops.yml"), encoding="utf-8") as f:
+              m = yaml.safe_load(f) or {}
+          nombre = os.environ["NOMBRE_COMPONENTE"]
+          args = []
+          for e in (m.get("seguridad", {}) or {}).get("excepciones", []) or []:
+              if e.get("herramienta") != "pip-audit":
+                  continue
+              if e.get("componente") and e["componente"] != nombre:
+                  continue
+              vence = e.get("vence")
+              if not isinstance(vence, dt.date):
+                  vence = dt.date.fromisoformat(str(vence))
+              if vence < hoy:
+                  print(f"::warning::Excepción vencida descartada: {e['id']} (pip-audit, venció {vence})", file=sys.stderr)
+                  continue
+              args += ["--ignore-vuln", str(e["id"])]
+          print(" ".join(args))
+          PY
+          )
+          read -r -a IGNORAR_ARGS <<< "$IGNORAR"
+          uv run --with pip-audit pip-audit --strict -r /tmp/deps.txt "${IGNORAR_ARGS[@]}"
 
       # ---- terraform ---------------------------------------------------------
       - name: Terraform
