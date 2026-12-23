@@ -286,7 +286,7 @@ jobs:
           # lo bloqueaba igual. Se aplican las mismas que en el reusable: vigentes
           # (vence >= hoy) y del componente, herramienta pip-audit. Las vencidas se
           # descartan con aviso y el hallazgo vuelve a bloquear.
-          IGNORAR=$(python3 - <<'PY'
+          IGNORAR=$(uv run --no-project --with pyyaml python - <<'PY'
           import datetime as dt, os, sys, yaml
           hoy = dt.date.today()
           # El job corre dentro de la carpeta del componente: el manifiesto está en la raíz.
