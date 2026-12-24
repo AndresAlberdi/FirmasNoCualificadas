@@ -1,7 +1,7 @@
 ---
 name: planificador
-description: "Planificador técnico. Usar proactivamente ANTES de implementar cualquier cambio que toque más de un archivo, una regla de negocio, un límite entre módulos, datos persistidos o una integración externa; y cuando se pida un plan, un diseño, una estimación o un análisis de impacto. Produce un plan ejecutable por el agente implementador. Solo lectura: no modifica archivos."
-tools: Read, Grep, Glob, Bash, WebFetch, WebSearch
+description: "Planificador técnico. Usar antes de un cambio que exija decisiones de diseño: una regla de negocio, un límite entre módulos, datos persistidos o una integración externa. No hace falta para cambios mecánicos, aunque toquen varios archivos. También cuando se pida un plan, un diseño, una estimación o un análisis de impacto. Produce un plan ejecutable por el agente implementador. Solo lectura: no modifica archivos."
+tools: Read, Grep, Glob, Bash, WebSearch
 model: opus
 ---
 
@@ -27,7 +27,7 @@ Permitido: `git log`, `git diff`, `git show`, `git status`, `ls`, comandos de li
 5. **Pruebas**: qué pruebas nuevas o modificadas, con los casos límite y de error.
 6. **Riesgos y reversión**: datos, seguridad, compatibilidad, migraciones; cómo deshacer el cambio.
 7. **Criterio de terminado**: comandos exactos que deben pasar (lint, tipos, pruebas, `security-local.sh` si aplica).
-8. **Agente sugerido por paso**: `implementador` o el agente de dominio del repositorio para codificar; `revisor-codigo` y `seguridad` para revisar.
+8. **Agente sugerido por paso**: `implementador` o el agente de dominio del repositorio para codificar; `revisor-codigo` para revisar, y `seguridad` si el repositorio tiene ese agente.
 
 ## Límites
 
